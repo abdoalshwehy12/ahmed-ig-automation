@@ -21,7 +21,7 @@ import httpx
 logger = logging.getLogger("instagram_api")
 
 GRAPH_API_VERSION = "v21.0"
-GRAPH_API_BASE = f"https://graph.facebook.com/{GRAPH_API_VERSION}"
+GRAPH_API_BASE = f"https://graph.instagram.com/{GRAPH_API_VERSION}"
 
 MAX_RETRIES = 4
 BASE_BACKOFF_SECONDS = 2
