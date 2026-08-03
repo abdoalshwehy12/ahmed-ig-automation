@@ -101,6 +101,11 @@ def _handle_comment_event(value: dict, config: Config, db: Session):
     matched_campaign = None
     matched_keyword = None
 
+    logger.info(
+        "Matching debug: post_id=%r comment_text=%r active_campaigns=%s",
+        post_id, comment_text, [(c.id, c.keyword_list()) for c in campaigns],
+    )
+
     for campaign in campaigns:
         for keyword in campaign.keyword_list():
             if keyword in comment_text:  # case-insensitive partial match
