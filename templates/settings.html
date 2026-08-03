@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Settings — IG Automation{% endblock %}
+{% block nav_settings %}active{% endblock %}
+
+{% block content %}
+<h1>Instagram Settings</h1>
+<div class="subtitle">Credentials used to call the Graph API. Get these from your Facebook Developer App (see README).</div>
+
+<div class="card">
+  <label for="access_token">Instagram Long-Lived Access Token</label>
+  <input type="password" id="access_token" placeholder="EAAG...">
+  <div class="hint">Expires every 60 days — see README for refresh instructions.</div>
+
+  <label for="page_id">Facebook Page ID</label>
+  <input type="text" id="page_id" placeholder="1234567890">
+
+  <label for="ig_business_account_id">Instagram Business Account ID</label>
+  <input type="text" id="ig_business_account_id" placeholder="1789...">
+
+  <div style="margin-top:20px">
+    <button onclick="saveConfig()">Save Settings</button>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function loadConfig() {
+  const data = await apiRequest("/api/config");
+  if (data.page_id) document.getElementById("page_id").value = data.page_id;
+  if (data.ig_business_account_id) document.getElementById("ig_business_account_id").value = data.ig_business_account_id;
+  if (data.access_token) document.getElementById("access_token").placeholder = data.access_token + " (saved — re-enter to change)";
+}
+
+async function saveConfig() {
+  const access_token = document.getElementById("access_token").value.trim();
+  const page_id = document.getElementById("page_id").value.trim();
+  const ig_business_account_id = document.getElementById("ig_business_account_id").value.trim();
+
+  if (!access_token || !page_id || !ig_business_account_id) {
+    showToast("املأ كل الحقول الأول", true);
+    return;
+  }
+
+  try {
+    await apiRequest("/api/config", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ access_token, page_id, ig_business_account_id }),
+    });
+    showToast("تم الحفظ");
+  } catch (e) {
+    showToast(e.message, true);
+  }
+}
+
+loadConfig();
+</script>
+{% endblock %}

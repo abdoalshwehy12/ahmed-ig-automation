@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if campaign_id else 'New' }} Campaign{% endblock %}
+{% block nav_campaigns %}active{% endblock %}
+
+{% block content %}
+<h1>{{ 'Edit Campaign' if campaign_id else 'New Campaign' }}</h1>
+<div class="subtitle">اضبط الكلمة اللي بتفتح الرد + الـ DM على بوست معين.</div>
+
+<div class="card">
+  <label for="post_id">Instagram Post ID</label>
+  <input type="text" id="post_id" placeholder="17895..." onblur="fetchPreview()">
+  <div id="preview" class="hint"></div>
+
+  <label for="keywords">Trigger Keywords <span class="hint">(comma-separated — case-insensitive, partial match)</span></label>
+  <input type="text" id="keywords" placeholder="تكلفة, cost, سعر">
+
+  <label>Comment Reply Variants <span class="hint">(one picked at random each time — sounds less like a bot)</span></label>
+  <div id="reply-variants"></div>
+  <button type="button" class="btn-secondary" style="margin-top:8px" onclick="addVariant('reply-variants')">+ Add reply variant</button>
+
+  <label style="margin-top:24px">DM Message Variants <span class="hint">(one picked at random each time)</span></label>
+  <div id="dm-variants"></div>
+  <button type="button" class="btn-secondary" style="margin-top:8px" onclick="addVariant('dm-variants')">+ Add DM variant</button>
+
+  <label class="row" style="margin-top:20px">
+    <input type="checkbox" id="active" checked style="width:auto;margin-left:8px">
+    Active
+  </label>
+
+  <div style="margin-top:24px" class="row">
+    <button onclick="saveCampaign()">Save Campaign</button>
+    <a href="/dashboard/campaigns" class="btn btn-secondary">Cancel</a>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const campaignId = {{ campaign_id or 'null' }};
+
+function addVariant(containerId, value) {
+  const container = document.getElementById(containerId);
+  const wrapper = document.createElement("div");
+  wrapper.className = "row";
+  wrapper.style.marginBottom = "8px";
+  wrapper.innerHTML = `
+    <textarea class="small variant-input">${value ? value.replace(/</g, "&lt;") : ""}</textarea>
+    <button type="button" class="btn-danger" style="flex-shrink:0" onclick="this.parentElement.remove()">✕</button>
+  `;
+  container.appendChild(wrapper);
+}
+
+function collectVariants(containerId) {
+  return Array.from(document.querySelectorAll(`#${containerId} .variant-input`))
+    .map(el => el.value.trim())
+    .filter(v => v.length);
+}
+
+async function fetchPreview() {
+  const postId = document.getElementById("post_id").value.trim();
+  const previewEl = document.getElementById("preview");
+  if (!postId) return;
+  previewEl.textContent = "Fetching preview...";
+  try {
+    const data = await apiRequest(`/api/posts/${postId}/preview`);
+    previewEl.textContent = data.caption ? `Caption: ${data.caption.slice(0, 80)}...` : "Post found (no caption)";
+  } catch (e) {
+    previewEl.textContent = `Could not fetch preview: ${e.message}`;
+  }
+}
+
+async function loadCampaign() {
+  if (!campaignId) {
+    addVariant("reply-variants");
+    addVariant("dm-variants");
+    return;
+  }
+  const c = await apiRequest(`/api/campaigns/${campaignId}`);
+  document.getElementById("post_id").value = c.post_id;
+  document.getElementById("keywords").value = c.keywords;
+  document.getElementById("active").checked = c.active;
+
+  const replyVariants = c.comment_replies.split("\n---\n").filter(v => v.trim());
+  const dmVariants = c.dm_messages.split("\n---\n").filter(v => v.trim());
+  replyVariants.forEach(v => addVariant("reply-variants", v));
+  dmVariants.forEach(v => addVariant("dm-variants", v));
+  if (!replyVariants.length) addVariant("reply-variants");
+  if (!dmVariants.length) addVariant("dm-variants");
+}
+
+async function saveCampaign() {
+  const post_id = document.getElementById("post_id").value.trim();
+  const keywords = document.getElementById("keywords").value.trim();
+  const active = document.getElementById("active").checked;
+  const replyVariants = collectVariants("reply-variants");
+  const dmVariants = collectVariants("dm-variants");
+
+  if (!post_id || !keywords || !replyVariants.length || !dmVariants.length) {
+    showToast("لازم Post ID + Keywords + رد واحد على الأقل + DM واحد على الأقل", true);
+    return;
+  }
+
+  const payload = {
+    post_id,
+    keywords,
+    comment_replies: replyVariants.join("\n---\n"),
+    dm_messages: dmVariants.join("\n---\n"),
+    active,
+  };
+
+  try {
+    if (campaignId) {
+      await apiRequest(`/api/campaigns/${campaignId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+    } else {
+      await apiRequest("/api/campaigns", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+    }
+    showToast("تم الحفظ");
+    setTimeout(() => window.location.href = "/dashboard/campaigns", 600);
+  } catch (e) {
+    showToast(e.message, true);
+  }
+}
+
+loadCampaign();
+</script>
+{% endblock %}

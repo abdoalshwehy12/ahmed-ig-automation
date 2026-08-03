@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ar" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}IG Automation{% endblock %}</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">IG Comment → DM Automation</div>
+    <nav>
+      <a href="/dashboard/campaigns" class="{% block nav_campaigns %}{% endblock %}">Campaigns</a>
+      <a href="/dashboard/settings" class="{% block nav_settings %}{% endblock %}">Settings</a>
+    </nav>
+  </div>
+  <div class="container">
+    {% block content %}{% endblock %}
+  </div>
+  <div id="toast" class="toast"></div>
+  <script src="/static/app.js"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

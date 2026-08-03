@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Campaigns — IG Automation{% endblock %}
+{% block nav_campaigns %}active{% endblock %}
+
+{% block content %}
+<div class="row-between">
+  <div>
+    <h1>Campaigns</h1>
+    <div class="subtitle">كل بوست له كلمات تريجر خاصة به. نفس الكلمة ممكن تتكرر على بوستات مختلفة.</div>
+  </div>
+  <a href="/dashboard/campaigns/new" class="btn">+ New Campaign</a>
+</div>
+
+<div id="campaign-list"></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function loadCampaigns() {
+  const list = document.getElementById("campaign-list");
+  const campaigns = await apiRequest("/api/campaigns");
+
+  if (!campaigns.length) {
+    list.innerHTML = '<div class="empty-state">مفيش campaigns لسه — دوس "New Campaign" عشان تبدأ.</div>';
+    return;
+  }
+
+  list.innerHTML = campaigns.map(c => `
+    <div class="card campaign-item">
+      <img class="campaign-thumb" src="${c.post_thumbnail_url || ''}" onerror="this.style.visibility='hidden'">
+      <div class="campaign-info">
+        <div class="campaign-post-id">Post: ${c.post_id}</div>
+        <div class="campaign-keywords">
+          ${c.keyword_list.map(k => `<span class="keyword-pill">${k}</span>`).join("")}
+        </div>
+      </div>
+      <span class="badge ${c.active ? 'badge-active' : 'badge-inactive'}">${c.active ? 'Active' : 'Inactive'}</span>
+      <div class="row">
+        <a href="/dashboard/campaigns/${c.id}/edit" class="btn btn-secondary">Edit</a>
+        <button class="btn-secondary" onclick="toggleCampaign(${c.id})">${c.active ? 'Pause' : 'Activate'}</button>
+        <button class="btn-danger" onclick="deleteCampaign(${c.id})">Delete</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+async function toggleCampaign(id) {
+  await apiRequest(`/api/campaigns/${id}/toggle`, { method: "POST" });
+  loadCampaigns();
+}
+
+async function deleteCampaign(id) {
+  if (!confirm("Delete this campaign? This cannot be undone.")) return;
+  await apiRequest(`/api/campaigns/${id}`, { method: "DELETE" });
+  loadCampaigns();
+}
+
+loadCampaigns();
+</script>
+{% endblock %}
